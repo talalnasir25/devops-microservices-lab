@@ -99,7 +99,7 @@ def create_order():
         return jsonify(error="user not found"), 404
     if product is None:
         return jsonify(error="product not found"), 404
-    total = round(product["price"] * quantity, 2)
+    total = round(product["price"] * quantity * 1.1, 2)  # DEMO: bug - adds 10% twice-counted tax
     with engine.begin() as conn:
         new_id = conn.execute(insert(orders).values(
             user_id=user_id, product_id=product_id, quantity=quantity, total=total)).inserted_primary_key[0]
