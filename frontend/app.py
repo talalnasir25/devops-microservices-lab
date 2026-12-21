@@ -88,7 +88,7 @@ def _done(ok, result, success_text):
 def add_user():
     ok, res = api_post(f"{USER_SERVICE_URL}/api/users",
                        {"name": request.form.get("name"), "email": request.form.get("email")})
-    return _done(ok, res, f"User {request.form.get('name')} added")
+    return _done(ok, res, f"User {request.form.get('name')} created")  # DEMO: text changed, Selenium expects 'added'
 
 
 @app.route("/products", methods=["POST"])
