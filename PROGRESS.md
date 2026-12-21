@@ -77,3 +77,12 @@ Workload: 75% `GET /api/products`, 25% `GET /`, wait 0.5–1.5 s per user. Raw d
 - Pod-kill test repeated live for the screenshot (before the P4 fix): **72/73 requests OK (98.63%), 1 timed out**; replacement pods Running (37 s old) — consistent with the first run (70/72, 97.22%).
 - P7: first rolling-update attempt (build #15, v2) was **not observed**: the capture window was started with `Start-Process -ArgumentList` and PowerShell 5.1 did not quote the multi-word command, so the checker never ran on the server (`/tmp/avail-rolling.log` did not exist). Fix: launch the capture as a normal background job; reset to v1 with build #16 and repeat v1 → v2 with the checker running (build #17).
 - **Rolling update v1 → v2 (build #16 v1 → build #17 v2, started by GitHub push, checker running from 16:39:52)**: strategy `maxSurge: 1, maxUnavailable: 0`; first v2 answer 16:42:07; **293/295 requests HTTP 200 (99.32%)**; 2 timeouts (`HTTP 000`) while an old v1 pod was terminating (16:42:05) → same root cause as P4.
+
+### 2026-12-21 — Fixes P4 and P6, re-tests
+- **P4 fix (build #18)**: `preStop: sleep 5` + `terminationGracePeriodSeconds: 30` on all app Deployments, product-service HPA `minReplicas: 2`, frontend → service timeouts `(1 s connect, 3 s read)`.
+  - Pod-kill re-test (same script): **75/75 OK (100%)**, repeated **75/75 (100%)**. Before: 70/72 (97.22%) and 72/73 (98.63%).
+  - Rolling update during build #19 (old pods already had the drain hook): **644/644 OK (100%)**. Before the fix (v1 → v2, build #17): 293/295 (99.32%).
+- **P6 fix (build #19)**: frontend HPA (2–4 replicas, 60% CPU), frontend CPU limit 300m → 500m, HTTP connection reuse (`requests.Session`) in frontend and order-service. Grafana HPA panels now show one line per HPA.
+  - 250-user re-test **E** (both HPAs on, no pushes during the run, 17:02:43–17:06:43 UTC): 43,461 requests, **0 failures, 181.2 req/s, avg 24 ms, p50 9 ms, p95 84 ms, max 778 ms**. product-service HPA 2 → 5 replicas (CPU up to 123% of target), frontend HPA 2 → 4 (CPU up to 371% of target). Max pod CPU: frontend 214m (limit now 500m), product-service 131m.
+  - Compared with before the fix: p95 **250 ms** (1 fixed replica) / **330 ms** (product HPA only) → **84 ms**; avg 98 / 119 → 24 ms; throughput 169.2 / 165.8 → 181.2 req/s.
+- Screenshot notes: the first 06-05 capture fired before the 4-minute run had printed anything; the final 06-05 and 07-05 show the log and CSV **recorded during** run E, printed afterwards in a visible terminal (captions say so). Grafana 07-04 was captured live during run E.

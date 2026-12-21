@@ -85,7 +85,7 @@ CONTENT = {
                   "to the NodePorts: 80 → 30080 (frontend), 3000 → 30300 (Grafana), 9090 → 30900 (Prometheus)."),
             ("fig", "00-01-aws-ec2-instance.png", "EC2 instance (m7i-flex.large, Ubuntu 24.04) running in ap-southeast-2"),
             ("fig", "00-02-aws-security-group.png", "Security group: owner IP only, plus GitHub webhook ranges on 8080"),
-            ("fig", "00-03-server-tools.png", "Tools installed on the server and 4 GB swap active"),
+            ("fig", "00-03-server-tools.png", "Server: Ubuntu 24.04, 2 vCPU, 4 GB swap, Docker, Java 21, Jenkins, Minikube, kubectl, Helm, metrics-server"),
         ]},
         # 3 ------------------------------------------------------------------
         {"title": "Implementation Steps", "blocks": [
@@ -103,53 +103,60 @@ CONTENT = {
             ("p", "Jenkins clones the repository on every push. The stage prints the repository URL, branch, commit, "
                   "author and `git status`."),
             ("fig", "01-01-github-repo.png", "Public GitHub repository with the source code"),
-            ("fig", "01-02-github-webhook.png", "GitHub webhook with secret; delivery accepted by Jenkins"),
+            ("fig", "01-02-github-webhook.png", "GitHub webhook recent deliveries: push events accepted by Jenkins (the one early ping failure is problem P3c)"),
             ("fig", "01-03-jenkins-started-by-push.png", "Build started automatically by the GitHub push"),
             ("fig", "01-04-jenkins-code-fetch-log.png", "Code Fetch stage: repository, branch and checkout status"),
             ("h2", "3.3 Stage 2 — Code Build"),
             ("p", "The build runs inside a `python:3.12-slim` Docker container (Docker as the build agent). For each "
                   "service it creates a virtual environment, installs `requirements.txt` and compiles the source."),
             ("fig", "02-01-jenkins-build-log.png", "Code Build stage installing dependencies in the Docker agent"),
-            ("fig", "02-02-broken-build.png", "A broken build stops the pipeline; later stages are skipped"),
+            ("fig", "02-02-broken-build.png", "Failure demo 1 (build #11): a syntax error fails Code Build; all later stages are skipped"),
             ("h2", "3.4 Stage 3 — Unit Tests"),
             ("p", "pytest runs 15 unit tests (user 5, product 4, order 3, frontend 3) using SQLite and fake service "
                   "calls, so they need no database. Results are published with the JUnit plugin."),
-            ("fig", "03-01-unit-test-results.png", "Unit test results published in Jenkins"),
-            ("fig", "03-02-failing-unit-test.png", "A failing unit test stops the pipeline"),
+            ("fig", "03-01-unit-test-results.png", "Test results published in Jenkins (20 = 15 unit + 5 Selenium tests)"),
+            ("fig", "03-02-failing-unit-test.png", "Failure demo 2 (build #12): build passes (fix of demo 1), a unit test fails (assert 11.0 == 10.0), later stages skipped"),
             ("h2", "3.5 Stage 4 — Docker Images"),
             ("p", "Each image is tagged with the **Jenkins build number** (and `latest`) and pushed to DockerHub. "
                   "Stage 6 deploys exactly that build-number tag."),
             ("fig", "04-01-jenkins-docker-push.png", "Docker images built and pushed by Jenkins"),
             ("fig", "04-02-dockerhub-repos.png", "The four repositories on DockerHub"),
-            ("fig", "04-03-dockerhub-tags.png", "Build-number tags on DockerHub"),
+            ("fig", "04-03-dockerhub-tags.png", "Build-number tag 19 and latest (same digest) on DockerHub"),
             ("h2", "3.6 Stage 5 — Functional Tests (Selenium)"),
             ("p", "Before deployment, Jenkins starts a **temporary copy** of the whole app with Docker Compose "
                   "(`docker-compose.test.yml`: PostgreSQL, the 4 new images and a Selenium Chrome container). Five Selenium "
                   "tests cover the main workflow: page loads, add a user, add a product, place an order (uses all three "
                   "services) and an invalid-input error. pytest-html and JUnit reports are published, failed tests save a "
                   "browser screenshot, and the stack is removed afterwards."),
-            ("fig", "05-01-selenium-report.png", "Selenium HTML report published in Jenkins (all tests passed)"),
-            ("fig", "05-02-selenium-failed.png", "A failing Selenium test stops the pipeline before deployment"),
-            ("fig", "05-03-selenium-failure-screenshot.png", "Browser screenshot captured automatically for the failed test"),
+            ("fig", "05-01-selenium-report.png", "pytest-html Selenium report published in Jenkins: 5 passed, 0 failed (table body hidden by Jenkins' security sandbox, see P8)"),
+            ("fig", "05-01b-selenium-junit.png", "The 5 Selenium tests in Jenkins' test results, all passed"),
+            ("fig", "05-02-selenium-failed.png", "Failure demo 3 (build #13): unit tests pass (fix of demo 2), a Selenium test fails, deployment is skipped"),
+            ("fig", "05-03-selenium-failure-screenshot.png", "Browser screenshot saved automatically by the failed test: the page says \"created\" but the test expects \"added\""),
+            ("fig", "00-05-stage-view-all-builds.png", "Stage view: demo failures #11–#13 stop at the failing stage; build #14 (all fixed) is green"),
             ("h2", "3.7 Stage 6 — Kubernetes Deployment"),
             ("p", "The manifests in `k8s/` are applied with the build-number tag. Each microservice has its own "
-                  "Deployment and Service, PostgreSQL uses a PV and PVC, and product-service has an HPA."),
+                  "Deployment and Service, PostgreSQL uses a PV and PVC, and product-service has an HPA (after the P6 fix the frontend has one too)."),
+            ("fig", "06-00-jenkins-deploy-log.png", "Deploy stage log: every Deployment runs the image tag of the same build (#14)"),
+            ("fig", "06-00b-jenkins-deploy-resources.png", "Deploy stage log: Services, HPA, PVC/PV and the smoke test"),
             ("fig", "06-01-k8s-resources.png", "Deployments, pods, Services and HPA in the microservices namespace"),
             ("fig", "06-02-k8s-pv-pvc.png", "PersistentVolume and PersistentVolumeClaim bound"),
             ("fig", "06-03-app-web-page.png", "The application running on Kubernetes"),
-            ("fig", "06-04-persistence.png", "Data survives a PostgreSQL pod restart (PV/PVC)"),
-            ("fig", "06-05-hpa-scaling.png", "HPA increases product-service replicas as CPU rises under load"),
-            ("fig", "06-06-pod-kill-recovery.png", "Pods deleted on purpose; Kubernetes replaces them automatically"),
-            ("fig", "06-07-rolling-update.png", "Rolling update v1 → v2 while the availability checker runs"),
+            ("fig", "06-04-persistence.png", "Persistence test: the row survives deleting the PostgreSQL pod (PV/PVC)"),
+            ("fig", "06-05-hpa-scaling.png", "Both HPAs scaling during the 250-user Locust run (log recorded every 15 s during the run, printed afterwards)"),
+            ("fig", "06-06a-pod-kill-before-fix.png", "Pod kill before the P4 fix: pods replaced automatically, 72/73 requests OK"),
+            ("fig", "06-06b-pod-kill-after-fix.png", "Pod kill after the P4 fix: pods replaced automatically, 75/75 requests OK"),
+            ("fig", "06-07-rolling-update.png", "Rolling update v1 → v2 by Jenkins (build #17) while the checker runs: 293/295 OK"),
+            ("fig", "06-07b-rolling-update-after-fix.png", "Rolling update after the P4 fix (build #19): 644/644 OK (checker log printed after the run)"),
             ("fig", "06-08-app-v2.png", "Application showing version v2 after the rolling update"),
             ("h2", "3.8 Stage 7 — Prometheus and Grafana"),
             ("p", "Helm installs Prometheus (with kube-state-metrics and node-exporter) and Grafana. Grafana gets "
                   "Prometheus as its data source and the dashboard automatically from a ConfigMap."),
-            ("fig", "07-01-prometheus-targets.png", "Prometheus targets: Kubernetes components and the app /metrics endpoints"),
-            ("fig", "07-02-grafana-datasource.png", "Prometheus configured as a Grafana data source"),
+            ("fig", "07-01-prometheus-targets.png", "Prometheus targets: Kubernetes API server, nodes and cAdvisor"),
+            ("fig", "07-01b-prometheus-app-targets.png", "Prometheus scraping the /metrics endpoint of every app pod (5/5 up)"),
+            ("fig", "07-02-grafana-datasource.png", "Prometheus data source in Grafana: \"Successfully queried the Prometheus API\""),
             ("fig", "07-03-grafana-dashboard.png", "Grafana dashboard: CPU, memory, replicas, restarts, availability, latency, throughput"),
-            ("fig", "07-04-grafana-under-load.png", "Dashboard during the heavy load test"),
-            ("fig", "07-05-locust-run.png", "Locust load test running"),
+            ("fig", "07-04-grafana-under-load.png", "Dashboard live during the 250-user test after the fixes (both HPAs scaled up, 0 restarts)"),
+            ("fig", "07-05-locust-results.png", "Locust results of run E (250 users): 43,461 requests, 0 failures, p95 84 ms"),
             ("h2", "3.9 Stage 8 — Cleanup"),
             ("p", "Cleanup runs only when the `RUN_CLEANUP` parameter is ON. It first waits `CLEANUP_DELAY_MINUTES` so the app "
                   "and dashboards can be checked, then removes Prometheus/Grafana, the app's Deployments, Services, HPA, PVC and PV, "
@@ -157,7 +164,7 @@ CONTENT = {
             ("fig", "08-01-cleanup-parameter.png", "Build with RUN_CLEANUP enabled"),
             ("fig", "08-02-cleanup-log.png", "Cleanup stage log after the delay"),
             ("fig", "08-03-after-cleanup.png", "Nothing left after cleanup"),
-            ("fig", "00-04-full-pipeline.png", "Complete successful pipeline run (all stages green)"),
+            ("fig", "00-04-full-pipeline.png", "Complete pipeline run #14 started by GitHub push: all stages green, Cleanup skipped (RUN_CLEANUP off)"),
         ]},
         # 4 ------------------------------------------------------------------
         {"title": "Jenkins Pipeline Script and Stage Explanation", "blocks": [
@@ -197,6 +204,7 @@ CONTENT = {
             ("file", "k8s/22-order-service.yaml", "order-service Deployment and Service — k8s/22-order-service.yaml"),
             ("file", "k8s/23-frontend.yaml", "frontend Deployment and NodePort Service — k8s/23-frontend.yaml"),
             ("file", "k8s/30-hpa.yaml", "Horizontal Pod Autoscaler — k8s/30-hpa.yaml"),
+            ("file", "k8s/31-frontend-hpa.yaml", "Frontend Horizontal Pod Autoscaler (added by the P6 fix) — k8s/31-frontend-hpa.yaml"),
             ("note", "k8s/20-user-service.yaml has the same structure as order-service (port 5001); see the repository."),
         ]},
         # 7 ------------------------------------------------------------------
@@ -218,7 +226,7 @@ CONTENT = {
                 ["Response time", "histogram_quantile(0.95, ... http_request_duration_seconds_bucket) and average"],
                 ["Errors", "rate of http_requests_total with status 5xx"],
             ], [4, 12.5]),
-            ("fig", "07-03-grafana-dashboard.png", "Grafana dashboard (same as Figure in Section 3.8)"),
+            
         ]},
         # 8 ------------------------------------------------------------------
         {"title": "Experimental Results", "blocks": [
