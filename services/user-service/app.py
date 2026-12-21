@@ -60,7 +60,7 @@ def health():
 
 
 @app.route("/api/users", methods=["GET"])
-def list_users():
+def list_users(:   # DEMO: deliberate syntax error
     with engine.connect() as conn:
         rows = conn.execute(select(users).order_by(users.c.id)).mappings().all()
     return jsonify([dict(r) for r in rows])
