@@ -60,3 +60,18 @@ Workload: 75% `GET /api/products`, 25% `GET /`, wait 0.5–1.5 s per user. Raw d
 
 ### 2026-12-21 — Access fix (P2 again)
 - Talal could not open Jenkins in Chrome (`ERR_CONNECTION_TIMED_OUT`). His public IP had changed again. Ran `scripts/update-my-ip.ps1`; owner rules moved to the new /32. Checked from his PC: TCP 8080 open, `GET /login` → HTTP 200. The GitHub webhook ranges were unchanged; no rule wider than one IP for owner ports.
+
+### 2026-12-21 — Full pipeline with DockerHub + failure demos
+- DockerHub token added by Talal as Jenkins credential `dockerhub-creds` (UI). **Do not restart Jenkins**: JCasC lists only `github-webhook-secret`, so a restart could remove the UI credential.
+- **Build #10** (manual, RUN_CLEANUP=false): all 7 stages SUCCESS, Cleanup skipped by its `when` condition. Images `talalnasirjappa/{user,product,order}-service:10`, `frontend:10` pushed and deployed. Durations: build 14 s, unit 6 s, images 50 s, Selenium 29 s, deploy 23 s, monitoring 5 s. Jenkins test count 20 (15 unit + 5 Selenium).
+- Failure demos, chained so each next build proves the previous fix (all started by GitHub push):
+
+| Build | Change pushed | Result |
+|---|---|---|
+| #11 | syntax error `def list_users(:` in user-service | **2. Code Build FAILED** — `SyntaxError: invalid syntax`; stages 3–8 skipped |
+| #12 | syntax fixed + bug `total = price * quantity * 1.1` in order-service | Build ✅ (fix proven); **3. Unit Tests FAILED** — `assert 11.0 == 10.0` in `test_create_order_computes_total` (1 failed, 2 passed); stages 4–8 skipped |
+| #13 | bug fixed + UI message changed "added" → "created" | Unit tests ✅ (fix proven), images ✅; **5. Selenium FAILED** — `test_add_user`: `assert 'User Ali-21a32c added' in 'User Ali-21a32c created'` (1 failed, 4 passed); failure screenshot `reports/screenshots/FAILED_test_add_user.png` archived; Deploy/Monitoring skipped |
+| #14 | UI message restored | **All stages SUCCESS**, `:14` deployed |
+
+- Jenkins HTML-report CSP: set at runtime (no restart) to allow inline styles/scripts in the sandbox so the pytest-html report shows its styling. A further change (adding `allow-same-origin` so the report's results table renders) was **blocked by the agent's safety check and not applied**; the report's summary line ("0 Failed, 5 Passed") plus the Jenkins JUnit page are used as proof instead.
+- Pod-kill test repeated live for the screenshot (before the P4 fix): **72/73 requests OK (98.63%), 1 timed out**; replacement pods Running (37 s old) — consistent with the first run (70/72, 97.22%).
