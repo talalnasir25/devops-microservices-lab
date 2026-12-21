@@ -35,6 +35,20 @@
    "product-service had one replica and pods stopped without a graceful drain",
    "Planned: 2 minimum replicas, preStop delay, shorter timeouts; then re-measure",
    "Short partial outage"
+  ],
+  [
+   "P5",
+   "The first fixed-replica stress run overlapped two Jenkins builds",
+   "My own git pushes started webhook builds during the test",
+   "Discarded that run and repeated it cleanly; no pushes during experiments after that",
+   "Fair comparison"
+  ],
+  [
+   "P6",
+   "At 250 users p95 latency rose to 250\u2013330 ms, and the HPA did not help",
+   "Both frontend pods hit their 300m CPU limit; only product-service was autoscaled",
+   "Planned: autoscale or raise the frontend's limit, then re-run the stress test",
+   "See results after the fix"
   ]
  ],
  "persistence": [
@@ -42,5 +56,79 @@
  ],
  "fault": [
   "First test (before improvements): I deleted one of the two frontend pods and the only product-service pod. Kubernetes created replacement pods and both Deployments were back to full availability in about 5 seconds. A checker sending one request every 0.5 s saw 70 of 72 requests succeed (97.22%); 2 requests timed out."
+ ],
+ "load": [
+  {
+   "label": "A fixed, normal",
+   "users": "20",
+   "requests": 3478,
+   "failures": 0,
+   "rps": 19.3,
+   "avg_ms": 8,
+   "p50_ms": 6,
+   "p95_ms": 14,
+   "max_replicas": 1
+  },
+  {
+   "label": "B HPA, normal",
+   "users": "20",
+   "requests": 3469,
+   "failures": 0,
+   "rps": 19.3,
+   "avg_ms": 8,
+   "p50_ms": 6,
+   "p95_ms": 14,
+   "max_replicas": 1
+  },
+  {
+   "label": "A fixed, heavy",
+   "users": "100",
+   "requests": 18964,
+   "failures": 0,
+   "rps": 79.1,
+   "avg_ms": 9,
+   "p50_ms": 7,
+   "p95_ms": 21,
+   "max_replicas": 1
+  },
+  {
+   "label": "B HPA, heavy",
+   "users": "100",
+   "requests": 18886,
+   "failures": 0,
+   "rps": 78.7,
+   "avg_ms": 11,
+   "p50_ms": 7,
+   "p95_ms": 25,
+   "max_replicas": 4
+  },
+  {
+   "label": "C fixed, stress",
+   "users": "250",
+   "requests": 40586,
+   "failures": 0,
+   "rps": 169.2,
+   "avg_ms": 98,
+   "p50_ms": 87,
+   "p95_ms": 250,
+   "max_replicas": 1
+  },
+  {
+   "label": "D HPA, stress",
+   "users": "250",
+   "requests": 39771,
+   "failures": 0,
+   "rps": 165.8,
+   "avg_ms": 119,
+   "p50_ms": 75,
+   "p95_ms": 330,
+   "max_replicas": 5
+  }
+ ],
+ "analysis": [
+  "**Normal load (20 users):** both setups gave the same result (19.3 req/s, p95 14 ms). CPU stayed below the HPA target, so the HPA correctly kept 1 replica.",
+  "**Heavy load (100 users, added 1 per second):** product-service CPU rose from 18% to 91% of its request, and the HPA scaled it from 1 to 2 and then up to 4 replicas. Latency stayed low in both setups (p95 21 ms fixed, 25 ms with HPA), because one replica was not yet saturated (133m used, 300m limit).",
+  "**Stress load (250 users):** the HPA scaled product-service from 1 to 4 replicas within about 31 seconds and reached 5. Throughput was the same (about 166\u2013169 req/s), but p95 latency rose to 250 ms with 1 fixed replica and 330 ms with the HPA. The CPU samples explain why: both frontend pods were at their 300m CPU limit (292m) in both runs, so the frontend, not product-service, was the bottleneck. On a single 2-vCPU node the extra product-service pods also compete for the same CPU as Locust and the frontend.",
+  "**Conclusion:** the HPA works correctly (it adds replicas when CPU passes 50% and removes them after the load stops), but scaling one service only helps if that service is the bottleneck and the node has spare CPU. Section 9 describes the bottleneck and the fix."
  ]
 }

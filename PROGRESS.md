@@ -40,3 +40,20 @@ Live log of what was done, what went wrong and how it was fixed. Only real resul
     - Small fix: the HPA panel query returned 2 series (value and utilization); filtered to `metric_target_type="utilization"`.
 11. **Persistence test**: inserted `persist-test-141949`, deleted pod `postgres-57476bf977-np94p`, new pod `postgres-57476bf977-dn46t` returned the same row ✅.
 12. **Fault-tolerance test**: deleted one frontend pod and the product-service pod; replacements were Running within ~5 s; availability 70/72 (97.22%) → see P4.
+
+### 2026-12-21 — Load tests (Locust 2.48.0 on the EC2 host → frontend NodePort)
+Workload: 75% `GET /api/products`, 25% `GET /`, wait 0.5–1.5 s per user. Raw data: `~/lab/results/<run>/` on the server (Locust CSV + HTML + replica/CPU samples every 10 s).
+
+| Run | Users (+ramp) | Requests | Fail | Req/s | Avg ms | p50 | p95 | Max ms | Max product replicas | Max CPU frontend / product pod |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A fixed, normal | 20 (+2/s) 3 min | 3478 | 0 | 19.3 | 8 | 6 | 14 | 48 | 1 | — |
+| B HPA, normal | 20 (+2/s) 3 min | 3469 | 0 | 19.3 | 8 | 6 | 14 | 38 | 1 | — |
+| A fixed, heavy | 100 (+1/s) 4 min | 18964 | 0 | 79.1 | 9 | 7 | 21 | 133 | 1 | 139m / 133m |
+| B HPA, heavy | 100 (+1/s) 4 min | 18886 | 0 | 78.7 | 11 | 7 | 25 | 312 | 4 | 139m / 93m |
+| C2 fixed, stress (clean re-run) | 250 (+2/s) 4 min | 40586 | 0 | 169.2 | 98 | 87 | 250 | 442 | 1 | 292m / 279m |
+| D HPA, stress | 250 (+2/s) 4 min | 39771 | 0 | 165.8 | 119 | 75 | 330 | 1433 | 5 | 293m / 105m |
+
+- HPA timeline, heavy (B): CPU 18% → 78% → 91% of the 50% target, replicas 1 → 2 (14:37:36) and up to 4.
+- HPA timeline, stress (D): 1% → 47% → 195%, replicas 1 → 4 within 31 s (14:54:13 → 14:54:44), max 5.
+- P5 (my mistake): the first fixed-stress run (C) overlapped Jenkins builds #5 and #6, started by my own git pushes, so I discarded it (it gave p95 390 ms) and re-ran it cleanly as C2. Rule since then: no pushes during experiments.
+- **Bottleneck found (P6):** at 250 users both frontend pods sit at their 300m CPU limit (292m) while product-service pods under HPA use ~105m each. Scaling only product-service did **not** help: the HPA run's p95 (330 ms) was worse than one fixed replica (250 ms), because the throttled frontend is the real limit and new pods compete for the same 2 vCPU. Fix planned for the improvement phase: autoscale or raise the frontend's limit, then re-measure.
