@@ -220,7 +220,7 @@ for line in ("Submitted by: Muhammad Talal Nasir", "Registration No: FA23-BSE-07
 doc.add_page_break()
 
 # ---------- table of contents ----------
-doc.add_heading("Table of Contents", level=1)
+para("Table of Contents", bold=True, size=16)
 field(doc.add_paragraph(), 'TOC \\o "1-2" \\h \\z \\u')
 doc.add_page_break()
 
@@ -233,11 +233,14 @@ fp.add_run(" — FA23-BSE-079 · CSC418 Lab Final")
 sec.different_first_page_header_footer = True
 
 # ---------- body ----------
+ONLY = os.getenv("ONLY_SECTIONS")
 for i, section in enumerate(CONTENT["sections"], 1):
+    if ONLY and str(i) not in ONLY.split(","):
+        continue
     doc.add_heading(f"{i}. {section['title']}", level=1)
     render(section["blocks"])
 
-out = os.path.join(ROOT, "report.docx")
+out = os.getenv("OUT_DOCX") or os.path.join(ROOT, "report.docx")
 doc.save(out)
 print(f"saved {out}: {fig_no[0]} figures, {len(pending)} pending")
 for n in pending:
