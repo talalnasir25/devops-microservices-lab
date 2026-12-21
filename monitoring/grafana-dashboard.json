@@ -426,12 +426,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "kube_horizontalpodautoscaler_status_target_metric{namespace=\"microservices\"}",
+          "expr": "kube_horizontalpodautoscaler_status_target_metric{namespace=\"microservices\",metric_target_type=\"utilization\"}",
           "legendFormat": "current %"
         },
         {
           "refId": "B",
-          "expr": "kube_horizontalpodautoscaler_spec_target_metric{namespace=\"microservices\"}",
+          "expr": "kube_horizontalpodautoscaler_spec_target_metric{namespace=\"microservices\",metric_target_type=\"utilization\"}",
           "legendFormat": "target %"
         }
       ]
