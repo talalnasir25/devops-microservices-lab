@@ -1,0 +1,46 @@
+{
+ "date": "21 December 2026",
+ "problems": [
+  [
+   "P1",
+   "All EC2 calls in us-east-1 failed: `UnauthorizedOperation ... explicit deny in a service control policy`",
+   "us-east-1 is blocked by an AWS Organizations policy on the account",
+   "Dry-run launch in ap-southeast-2 succeeded; all resources created there",
+   "Only the region changed"
+  ],
+  [
+   "P2",
+   "SSH to the new server timed out",
+   "My internet connection changed public IP after the security group was made",
+   "Wrote `scripts/update-my-ip.ps1` to move only the owner rules to the current IP",
+   "Access still limited to one IP"
+  ],
+  [
+   "P3",
+   "Bootstrap stopped early: `NO_PUBKEY 7198F4B714ABFC68`, Jenkins repo 'not signed'",
+   "The script used `jenkins.io-2023.key`, which expired in March 2026; `apt-get update` failed and `set -e` stopped the script",
+   "Switched to `jenkins.io-2026.key` and re-ran the script on the same server over SSH",
+   "About 10 minutes lost"
+  ],
+  [
+   "P3b",
+   "The re-run still failed with the same error",
+   "The failed run left `/etc/apt/sources.list.d/jenkins.list`, so the first `apt-get update` failed before the new key was downloaded",
+   "Script now deletes that file before the first `apt-get update`",
+   "A few minutes"
+  ],
+  [
+   "P4",
+   "Pod-kill test: 70/72 requests OK (97.22%); 2 timed out",
+   "product-service had one replica and pods stopped without a graceful drain",
+   "Planned: 2 minimum replicas, preStop delay, shorter timeouts; then re-measure",
+   "Short partial outage"
+  ]
+ ],
+ "persistence": [
+  "I added the user `persist-test-141949` through the web app, deleted the PostgreSQL pod (`postgres-57476bf977-np94p`) and waited for the new pod (`postgres-57476bf977-dn46t`). The same row was returned by the new pod, because the data lives on the PersistentVolume claimed by `postgres-pvc`."
+ ],
+ "fault": [
+  "First test (before improvements): I deleted one of the two frontend pods and the only product-service pod. Kubernetes created replacement pods and both Deployments were back to full availability in about 5 seconds. A checker sending one request every 0.5 s saw 70 of 72 requests succeed (97.22%); 2 requests timed out."
+ ]
+}
