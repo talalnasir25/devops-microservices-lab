@@ -82,8 +82,8 @@
    "P10",
    "After the cleanup run, 40 cached app image tags were still inside the Minikube node",
    "Minikube here uses containerd, not Docker; the cleanup step `docker exec minikube docker rmi ...` failed (\"Cannot connect to the Docker daemon\") and `set +e` hid the error",
-   "Changed the Jenkinsfile step to delete them with `crictl rmi`; ran the corrected loop once by hand after build #21 (0 app images left)",
-   "Server and Minikube clean; the corrected pipeline step has not yet been re-run end-to-end"
+   "Changed the Jenkinsfile step to delete them with `crictl rmi`; removed the leftovers once by hand after build #21, then tested the corrected step end-to-end in build #23",
+   "Build #23: the pipeline itself deleted the four :23 images in Minikube and reported 0 app images left"
   ]
  ],
  "persistence": [
@@ -187,12 +187,11 @@
   "Note: my first attempt (build #15) was not recorded because the checker window did not start (Section 9, P7); I reset to v1 and repeated the update instead of using an unrecorded result."
  ],
  "final_tags": [
-  "DockerHub tags that exist for all four images: **10, 13, 14, 15, 16, 17, 18, 19, 20, 21 and latest** (builds 1\u20139 stopped before pushing because the token was not yet added; #11 and #12 stopped before stage 4 on purpose).",
-  "Last build: **#21** (RUN_CLEANUP on): it deployed `:21`, waited 5 minutes, then removed everything (Section 3.9). The DockerHub images were kept on purpose."
+  "DockerHub tags that exist for all four images: **10, 13\u201321, 23 and latest**. Builds 1\u20139 stopped before pushing (the token was not yet added); #11 and #12 stopped before stage 4 on purpose; #22 (started by my last git push) was stopped by me during checkout, so it built nothing.",
+  "Last build: **#23** (RUN_CLEANUP on, 2-minute delay). It deployed `:23` and then removed everything, including the images inside Minikube. The DockerHub images were kept on purpose."
  ],
  "status": [
-  "**Complete:** all 8 stages. Stages 1\u20137 ran automatically on every GitHub push (builds #10\u2013#20). The final run, build #21 with RUN_CLEANUP = ON and a 5-minute delay, passed every stage; the Cleanup stage took 5 min 24 s (300 s delay + 24 s of deletions).",
-  "**After cleanup:** no `microservices` or `monitoring` namespace, no PV, no Helm releases, no app images on the server. One gap was found and fixed (P10): the app images cached inside Minikube were not removed by the pipeline; I fixed the Jenkinsfile and removed them with the corrected command (Figure: Minikube images removed).",
-  "**Not done:** the corrected Cleanup step (P10) has not been re-run end-to-end in Jenkins, because that would need another full deploy and cleanup run. The EC2 instance, Jenkins, Minikube, the GitHub repository and the DockerHub images were kept on purpose."
+  "**Complete:** all 8 stages. Stages 1\u20137 ran automatically on every GitHub push (builds #10\u2013#20). Build #21 (RUN_CLEANUP on, 5-minute delay) passed every stage and found one gap (P10). After fixing it, build #23 (RUN_CLEANUP on, 2-minute delay) passed every stage, and its Cleanup stage (2 min 19 s) removed everything, including the app images inside Minikube.",
+  "**Final state after build #23:** no `microservices` or `monitoring` namespace, 0 PersistentVolumes, 0 Helm releases, 0 app images on the server and 0 inside Minikube, and no build running. The EC2 instance, Jenkins, Minikube, the GitHub repository and the DockerHub images were kept on purpose."
  ]
 }

@@ -48,4 +48,7 @@ Web pages were captured with Playwright (visible Chromium), except 00-01, 00-02 
 | `08-01b-cleanup-build-stages.png` | 8a delay (Cleanup 5 min 24 s), all stages green | Build #21: all stages green, 8. Cleanup took 5 min 24 s (delay + deletions) |
 | `08-02-cleanup-log.png` | 8b / 8c K8s resources, monitoring, PV/PVC removed | Cleanup log: Helm releases, monitoring namespace, HPAs, Deployments, Services, PVC, PV and namespace deleted |
 | `08-03-after-cleanup.png` | 8b / 8c check after the run (found P10) | Check after build #21: no app namespaces, PV, Helm releases or server images; the Minikube image check failed (problem P10) |
-| `08-04-minikube-images-removed.png` | 8b local app images removed (after the P10 fix) | After the corrected crictl command: 0 app images inside Minikube, none on the server, namespaces and PV gone |
+| `08-04-minikube-images-removed.png` | 8b local app images removed (after the P10 fix) | After running the corrected crictl command by hand: 0 app images inside Minikube |
+| `08-05-corrected-cleanup-log.png` | 8b corrected image cleanup in the pipeline (build #23) | Corrected Cleanup log (build #23): crictl rmi deletes the four :23 images in Minikube, "App images left inside Minikube: 0" |
+| `08-05b-cleanup-build-stages.png` | 8a/8b/8c build #23 all green, Cleanup 2 min 19 s | Build #23: all stages green, 8. Cleanup 2 min 19 s |
+| `08-06-after-corrected-cleanup.png` | 8b/8c nothing left after build #23 | Independent check after build #23: 0 app images in Minikube and on the server, 0 Helm releases, 0 PVs, no app namespaces |

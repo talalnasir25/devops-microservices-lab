@@ -65,7 +65,7 @@ Legend: `[x]` tested + proof · `[~]` tested (log in PROGRESS.md), screenshot or
 
 ## 8. Cleanup [3]
 - [x] 8a Delay before cleanup (RUN_CLEANUP parameter) — *08-01, 08-01b (5-minute delay, build #21)*
-- [x] 8b Containers stopped/removed and local app images deleted — *08-02, 08-03, 08-04 (Minikube images needed the P10 fix; corrected step not yet re-run end-to-end)*
+- [x] 8b Containers stopped/removed and local app images deleted — *08-02–08-06 (P10 fix verified end-to-end in build #23)*
 - [x] 8c K8s resources (Deployments, Services, HPA, PV/PVC) and Prometheus/Grafana removed — *08-02, 08-03*
 
 ## Report ("What to submit")
