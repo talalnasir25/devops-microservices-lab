@@ -77,6 +77,13 @@
    "`ExportAsFixedFormat` hung on this PC (a small test document worked)",
    "Switched to `SaveAs2(..., PDF)` with a timeout that stops only the Word process the script started",
    "PDF exports in about 10 s"
+  ],
+  [
+   "P10",
+   "After the cleanup run, 40 cached app image tags were still inside the Minikube node",
+   "Minikube here uses containerd, not Docker; the cleanup step `docker exec minikube docker rmi ...` failed (\"Cannot connect to the Docker daemon\") and `set +e` hid the error",
+   "Changed the Jenkinsfile step to delete them with `crictl rmi`; ran the corrected loop once by hand after build #21 (0 app images left)",
+   "Server and Minikube clean; the corrected pipeline step has not yet been re-run end-to-end"
   ]
  ],
  "persistence": [
@@ -84,8 +91,8 @@
   "Run 2 (Figure: persistence test): added `persist-test-162610` (id 4), deleted pod `postgres-57476bf977-dn46t`; the new pod `postgres-57476bf977-q9ltl` returned the same row. The data lives on the PersistentVolume `postgres-pv` claimed by `postgres-pvc`."
  ],
  "fault": [
-  "**Before the fix:** I deleted one of the two frontend pods and the only product-service pod while a checker sent one request every 0.5 s. Kubernetes created replacement pods within about 5 seconds (Figure: pod kill before fix), but 70 of 72 requests (97.22%) and, in a second run, 72 of 73 requests (98.63%) succeeded. A few requests timed out because they were sent to pods that were already shutting down.",
-  "**After the P4 fix** (preStop drain, 2 minimum product-service replicas, shorter timeouts): the same test gave **75/75 (100%)** in two runs. The new pods were Running about 37 seconds later and no request failed."
+  "**Before the fix:** I deleted one of the two frontend pods and the only product-service pod while a checker sent one request every 0.5 s. Kubernetes created replacement pods straight away. In the first run the new pods were already Running and Ready when checked, 5 seconds after they were created. 70 of 72 requests (97.22%) succeeded; in a second run 72 of 73 (98.63%). A few requests timed out because they were sent to pods that were already shutting down.",
+  "**After the P4 fix** (preStop drain, 2 minimum product-service replicas, shorter timeouts) the same test gave **75/75 (100%)** in two runs. In the screenshots, \"37s\" is the new pods' age when the pod list was printed at the end of the test, not the recovery time."
  ],
  "load": [
   {
@@ -170,8 +177,8 @@
   "**Normal load (20 users):** both setups gave the same result (19.3 req/s, p95 14 ms). CPU stayed below the HPA target, so the HPA correctly kept 1 replica.",
   "**Heavy load (100 users, added 1 per second):** product-service CPU rose from 18% to 91% of its request, and the HPA scaled it from 1 to 2 and then up to 4 replicas. Latency stayed low in both setups (p95 21 ms fixed, 25 ms with HPA), because one replica was not yet saturated (133m used, 300m limit).",
   "**Stress load (250 users):** the HPA scaled product-service from 1 to 4 replicas within about 31 seconds and reached 5. Throughput was the same (about 166\u2013169 req/s), but p95 latency rose to 250 ms with 1 fixed replica and 330 ms with the HPA. The CPU samples explain why: both frontend pods were at their 300m CPU limit (292m) in both runs, so the frontend, not product-service, was the bottleneck. On a single 2-vCPU node the extra product-service pods also compete for the same CPU as Locust and the frontend.",
-  "**After the fixes (run E, 250 users):** with HPAs on both the frontend (2\u20134) and product-service (2\u20135), a 500m frontend CPU limit and HTTP connection reuse, the same stress load gave **p95 84 ms** (before: 250 ms with 1 fixed replica, 330 ms with the product HPA only), average 24 ms (before: 98 / 119 ms) and 181.2 req/s (before: 169.2 / 165.8) with 0 failures. The product-service HPA scaled 2 \u2192 5 and the frontend HPA 2 \u2192 4; frontend pods peaked at 214m, below their new 500m limit, so they were no longer throttled.",
-  "**Conclusion:** the HPA works correctly, but scaling only helps when the scaled service is the real bottleneck. Finding the frontend bottleneck in the Grafana and CPU data, and scaling it too, cut p95 latency by about 66\u201375% on the same 2-vCPU server."
+  "**After the fixes (run E, 250 users):** run E changed several things at once: a frontend HPA (2\u20134), a frontend CPU limit of 500m instead of 300m, HTTP connection reuse, and (from the P4 fix) 2 minimum product-service replicas. Together these fixes cut p95 latency from 250 ms (1 fixed replica, run C) and 330 ms (product HPA only, run D) to **84 ms**, the average from 98 / 119 ms to 24 ms, and raised throughput from 169.2 / 165.8 to 181.2 req/s, with 0 failures. The product-service HPA scaled 2 \u2192 5 and the frontend HPA 2 \u2192 4; frontend pods peaked at 214m, below their new 500m limit. I did not test each fix separately, so the improvement cannot be credited to one change.",
+  "**Conclusion:** the HPA works correctly, but scaling only helps when the scaled service is the bottleneck. The CPU data showed the frontend was the bottleneck; the combined fixes for it removed most of the latency on the same 2-vCPU server. Each result in the table is from **one run**, so small differences (for example 21 ms vs 25 ms) are within normal run-to-run variation."
  ],
  "rolling": [
   "Rolling update strategy: `maxSurge: 1, maxUnavailable: 0` with readiness probes, so a new pod must be ready before an old one is removed.",
@@ -180,10 +187,12 @@
   "Note: my first attempt (build #15) was not recorded because the checker window did not start (Section 9, P7); I reset to v1 and repeated the update instead of using an unrecorded result."
  ],
  "final_tags": [
-  "Last deployed build: **#19** \u2014 every Deployment runs `talalnasirjappa/<service>:19` (Figure 'Kubernetes resources' shows the earlier :14 deploy; DockerHub shows tag 19 = latest)."
+  "DockerHub tags that exist for all four images: **10, 13, 14, 15, 16, 17, 18, 19, 20, 21 and latest** (builds 1\u20139 stopped before pushing because the token was not yet added; #11 and #12 stopped before stage 4 on purpose).",
+  "Last build: **#21** (RUN_CLEANUP on): it deployed `:21`, waited 5 minutes, then removed everything (Section 3.9). The DockerHub images were kept on purpose."
  ],
  "status": [
-  "All 8 stages work end to end. Stages 1\u20137 were run many times by GitHub push (builds #10\u2013#19).",
-  "Stage 8 (Cleanup) is written and tested only for its skip condition so far; the final run with RUN_CLEANUP = ON is done last, after all other evidence was captured. Its screenshots are added in Section 3.9 after that run."
+  "**Complete:** all 8 stages. Stages 1\u20137 ran automatically on every GitHub push (builds #10\u2013#20). The final run, build #21 with RUN_CLEANUP = ON and a 5-minute delay, passed every stage; the Cleanup stage took 5 min 24 s (300 s delay + 24 s of deletions).",
+  "**After cleanup:** no `microservices` or `monitoring` namespace, no PV, no Helm releases, no app images on the server. One gap was found and fixed (P10): the app images cached inside Minikube were not removed by the pipeline; I fixed the Jenkinsfile and removed them with the corrected command (Figure: Minikube images removed).",
+  "**Not done:** the corrected Cleanup step (P10) has not been re-run end-to-end in Jenkins, because that would need another full deploy and cleanup run. The EC2 instance, Jenkins, Minikube, the GitHub repository and the DockerHub images were kept on purpose."
  ]
 }

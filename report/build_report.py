@@ -155,7 +155,7 @@ def code_file(rel, title=None, size=7.5):
     code(open(path, encoding="utf-8").read(), title or f"File: {rel}", size)
 
 
-def figure(name, caption, width_cm=16.0):
+def figure(name, caption, width_cm=16.0, max_h=None):
     path = os.path.join(SHOTS, name)
     if not os.path.exists(path):
         pending.append(name)
@@ -165,9 +165,12 @@ def figure(name, caption, width_cm=16.0):
     fig_no[0] += 1
     from PIL import Image
     w, h = Image.open(path).size
-    width = Cm(width_cm)
-    if h / w > 1.25:            # very tall images: limit height
-        width = Cm(min(width_cm, 20.0 * w / h))
+    ratio = h / w
+    if ratio > 1.25:            # tall dashboards: up to 20 cm high
+        width = Cm(min(width_cm, 20.0 / ratio))
+    else:                       # normal screenshots: dark terminals max 9.8 cm high, light web pages 9 cm
+        dark = sum(Image.open(path).convert("RGB").getpixel((w // 2, h // 2))) < 200
+        width = Cm(min(width_cm, (max_h or (9.8 if dark else 9.0)) / ratio))
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.keep_with_next = True
@@ -176,6 +179,23 @@ def figure(name, caption, width_cm=16.0):
     cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cp.add_run(f"Figure {fig_no[0]}: ").bold = True
     cp.add_run(caption)
+
+
+def figure_pair(a, cap_a, b, cap_b, width_cm=8.1):
+    """Two tall screenshots side by side (used for the Grafana dashboards)."""
+    tbl = doc.add_table(rows=1, cols=2)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for cell, name, cap in ((tbl.cell(0, 0), a, cap_a), (tbl.cell(0, 1), b, cap_b)):
+        path = os.path.join(SHOTS, name)
+        if not os.path.exists(path):
+            pending.append(name); cell.text = f"[missing {name}]"; continue
+        fig_no[0] += 1
+        p1 = cell.paragraphs[0]; p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p1.add_run().add_picture(path, width=Cm(width_cm))
+        cp = cell.add_paragraph(style="Caption"); cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cp.add_run(f"Figure {fig_no[0]}: ").bold = True
+        cp.add_run(cap)
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
 def render(blocks):
@@ -195,7 +215,9 @@ def render(blocks):
         elif kind == "table":
             table(b[1], widths=b[2] if len(b) > 2 else None)
         elif kind == "fig":
-            figure(b[1], b[2])
+            figure(b[1], b[2], max_h=b[3] if len(b) > 3 else None)
+        elif kind == "fig2":
+            figure_pair(b[1], b[2], b[3], b[4])
         elif kind == "file":
             code_file(b[1], b[2] if len(b) > 2 else None)
         elif kind == "code":

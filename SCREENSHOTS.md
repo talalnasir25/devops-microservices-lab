@@ -24,7 +24,7 @@ Web pages were captured with Playwright (visible Chromium), except 00-01, 00-02 
 | `04-03-dockerhub-tags.png` | 4c / 4e build-number tag on DockerHub | Build-number tag 19 and latest (same digest) on DockerHub |
 | `05-01-selenium-report.png` | 5c HTML report published | pytest-html Selenium report published in Jenkins: 5 passed, 0 failed (table body hidden by Jenkins' security sandbox, see P8) |
 | `05-01b-selenium-junit.png` | 5a / 5b / 5c Selenium tests listed and passed | The 5 Selenium tests in Jenkins' test results, all passed |
-| `05-02-selenium-failed.png` | 5e failing Selenium test stops deployment | Failure demo 3 (build #13): unit tests pass (fix of demo 2), a Selenium test fails, deployment is skipped |
+| `05-02-selenium-failed.png` | 5e failing Selenium test stops deployment | Failure demo 3 (build #13): unit tests pass (fix of demo 2, 8.3), a Selenium test fails, deployment is skipped |
 | `05-03-selenium-failure-screenshot.png` | 5d screenshot of the failed test | Browser screenshot saved automatically by the failed test: the page says "created" but the test expects "added" |
 | `06-00-jenkins-deploy-log.png` | 4e / 6a.1 Kubernetes runs the same build tag | Deploy stage log: every Deployment runs the image tag of the same build (#14) |
 | `06-00b-jenkins-deploy-resources.png` | 6a.2 / 6a.3 / 6a.4 Services, PVC/PV, smoke test | Deploy stage log: Services, HPA, PVC/PV and the smoke test |
@@ -41,9 +41,11 @@ Web pages were captured with Playwright (visible Chromium), except 00-01, 00-02 
 | `07-01-prometheus-targets.png` | 7a.1 / 7a.2 Prometheus collecting Kubernetes metrics | Prometheus targets: Kubernetes API server, nodes and cAdvisor |
 | `07-01b-prometheus-app-targets.png` | 7a.2 app /metrics scraped | Prometheus scraping the /metrics endpoint of every app pod (5/5 up) |
 | `07-02-grafana-datasource.png` | 7a.3 Prometheus as Grafana data source | Prometheus data source in Grafana: "Successfully queried the Prometheus API" |
-| `07-03-grafana-dashboard.png` | 7a.4 / 7b.1-7b.4 dashboard panels (R7) | Grafana dashboard: CPU, memory, replicas, restarts, availability, latency, throughput |
-| `07-04-grafana-under-load.png` | 7c.2 / 7c.3 metrics under heavy load (R7) | Dashboard live during the 250-user test after the fixes (both HPAs scaled up, 0 restarts) |
+| `07-03-grafana-dashboard.png` | 7a.4 / 7b.1-7b.4 dashboard panels (R7) | Grafana dashboard (last 3 hours): CPU, memory, replicas, restarts, availability, latency, throughput |
+| `07-04-grafana-under-load.png` | 7c.2 / 7c.3 metrics under heavy load (R7) | Same dashboard live during the 250-user test after the fixes (both HPAs scaled up, 0 restarts) |
 | `07-05-locust-results.png` | 7c.1 / 7c.2 / 7c.4 Locust results (R8) | Locust results of run E (250 users): 43,461 requests, 0 failures, p95 84 ms |
-| `08-01-cleanup-parameter.png` | 8a RUN_CLEANUP + delay | *pending: final run needs Talal's OK* |
-| `08-02-cleanup-log.png` | 8b / 8c cleanup actions | *pending* |
-| `08-03-after-cleanup.png` | 8b / 8c nothing left | *pending* |
+| `08-01-cleanup-parameter.png` | 8a RUN_CLEANUP parameter + delay setting | Build #21 parameters: RUN_CLEANUP on, CLEANUP_DELAY_MINUTES 5 |
+| `08-01b-cleanup-build-stages.png` | 8a delay (Cleanup 5 min 24 s), all stages green | Build #21: all stages green, 8. Cleanup took 5 min 24 s (delay + deletions) |
+| `08-02-cleanup-log.png` | 8b / 8c K8s resources, monitoring, PV/PVC removed | Cleanup log: Helm releases, monitoring namespace, HPAs, Deployments, Services, PVC, PV and namespace deleted |
+| `08-03-after-cleanup.png` | 8b / 8c check after the run (found P10) | Check after build #21: no app namespaces, PV, Helm releases or server images; the Minikube image check failed (problem P10) |
+| `08-04-minikube-images-removed.png` | 8b local app images removed (after the P10 fix) | After the corrected crictl command: 0 app images inside Minikube, none on the server, namespaces and PV gone |

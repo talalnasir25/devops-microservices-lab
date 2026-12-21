@@ -205,11 +205,16 @@ pipeline {
                     done
                     docker ps -aq --filter label=app=devops-labfinal | xargs -r docker rm -f
                     docker images --format '{{.ID}}' "${DOCKERHUB_USER}/*" | sort -u | xargs -r docker rmi -f
-                    docker exec minikube sh -c "docker images --format '{{.ID}}' '${DOCKERHUB_USER}/*' | sort -u | xargs -r docker rmi -f"
+                    # Minikube's node uses containerd (not Docker), so its cached app images are removed with crictl
+                    for ref in $(docker exec minikube crictl images | awk -v u="docker.io/${DOCKERHUB_USER}/" 'index($1,u)==1 {print $1":"$2}'); do
+                        docker exec minikube crictl rmi "$ref" 2>/dev/null   # tags sharing one image are removed together
+                    done
+                    echo "App images left inside Minikube: $(docker exec minikube crictl images | grep -c "${DOCKERHUB_USER}/")"
                     echo "===== After cleanup ====="
                     kubectl get all,pvc -A | grep -E "microservices|monitoring" || echo "No application or monitoring resources left"
                     kubectl get pv
                     docker images "${DOCKERHUB_USER}/*"
+                    docker exec minikube crictl images | grep "${DOCKERHUB_USER}/" || echo "No app images inside Minikube"
                     docker ps -a
                 '''
             }

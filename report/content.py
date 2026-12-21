@@ -33,7 +33,7 @@ CONTENT = {
         # 1 ------------------------------------------------------------------
         {"title": "Application Description and Architecture", "blocks": [
             ("p", "The application is **Mini Shop**, a small online shop made of three Python Flask "
-                  "microservices, a web frontend and a PostgreSQL database. I wrote it to be simple, so "
+                  "microservices, a web frontend and a PostgreSQL database. It is kept simple, so "
                   "the focus stays on the DevOps pipeline, but the services really depend on each other: "
                   "placing an order needs the user service and the product service."),
             ("table", [
@@ -103,7 +103,7 @@ CONTENT = {
             ("p", "Jenkins clones the repository on every push. The stage prints the repository URL, branch, commit, "
                   "author and `git status`."),
             ("fig", "01-01-github-repo.png", "Public GitHub repository with the source code"),
-            ("fig", "01-02-github-webhook.png", "GitHub webhook recent deliveries: push events accepted by Jenkins (the one early ping failure is problem P3c)"),
+            ("fig", "01-02-github-webhook.png", "GitHub webhook recent deliveries: push events accepted by Jenkins (the one early ping failure is problem P3c)", 7.2),
             ("fig", "01-03-jenkins-started-by-push.png", "Build started automatically by the GitHub push"),
             ("fig", "01-04-jenkins-code-fetch-log.png", "Code Fetch stage: repository, branch and checkout status"),
             ("h2", "3.3 Stage 2 — Code Build"),
@@ -130,7 +130,7 @@ CONTENT = {
                   "browser screenshot, and the stack is removed afterwards."),
             ("fig", "05-01-selenium-report.png", "pytest-html Selenium report published in Jenkins: 5 passed, 0 failed (table body hidden by Jenkins' security sandbox, see P8)"),
             ("fig", "05-01b-selenium-junit.png", "The 5 Selenium tests in Jenkins' test results, all passed"),
-            ("fig", "05-02-selenium-failed.png", "Failure demo 3 (build #13): unit tests pass (fix of demo 2), a Selenium test fails, deployment is skipped"),
+            ("fig", "05-02-selenium-failed.png", "Failure demo 3 (build #13): unit tests pass (fix of demo 2, 8.3), a Selenium test fails, deployment is skipped"),
             ("fig", "05-03-selenium-failure-screenshot.png", "Browser screenshot saved automatically by the failed test: the page says \"created\" but the test expects \"added\""),
             ("fig", "00-05-stage-view-all-builds.png", "Stage view: demo failures #11–#13 stop at the failing stage; build #14 (all fixed) is green"),
             ("h2", "3.7 Stage 6 — Kubernetes Deployment"),
@@ -141,7 +141,7 @@ CONTENT = {
             ("fig", "06-01-k8s-resources.png", "Deployments, pods, Services and HPA in the microservices namespace"),
             ("fig", "06-02-k8s-pv-pvc.png", "PersistentVolume and PersistentVolumeClaim bound"),
             ("fig", "06-03-app-web-page.png", "The application running on Kubernetes"),
-            ("fig", "06-04-persistence.png", "Persistence test: the row survives deleting the PostgreSQL pod (PV/PVC)"),
+            ("fig", "06-04-persistence.png", "Persistence test: the row survives deleting the PostgreSQL pod (PV/PVC)", 8.4),
             ("fig", "06-05-hpa-scaling.png", "Both HPAs scaling during the 250-user Locust run (log recorded every 15 s during the run, printed afterwards)"),
             ("fig", "06-06a-pod-kill-before-fix.png", "Pod kill before the P4 fix: pods replaced automatically, 72/73 requests OK"),
             ("fig", "06-06b-pod-kill-after-fix.png", "Pod kill after the P4 fix: pods replaced automatically, 75/75 requests OK"),
@@ -154,16 +154,19 @@ CONTENT = {
             ("fig", "07-01-prometheus-targets.png", "Prometheus targets: Kubernetes API server, nodes and cAdvisor"),
             ("fig", "07-01b-prometheus-app-targets.png", "Prometheus scraping the /metrics endpoint of every app pod (5/5 up)"),
             ("fig", "07-02-grafana-datasource.png", "Prometheus data source in Grafana: \"Successfully queried the Prometheus API\""),
-            ("fig", "07-03-grafana-dashboard.png", "Grafana dashboard: CPU, memory, replicas, restarts, availability, latency, throughput"),
-            ("fig", "07-04-grafana-under-load.png", "Dashboard live during the 250-user test after the fixes (both HPAs scaled up, 0 restarts)"),
-            ("fig", "07-05-locust-results.png", "Locust results of run E (250 users): 43,461 requests, 0 failures, p95 84 ms"),
+            ("fig2", "07-03-grafana-dashboard.png", "Grafana dashboard (last 3 hours): CPU, memory, replicas, restarts, availability, latency, throughput", "07-04-grafana-under-load.png", "Same dashboard live during the 250-user test after the fixes (both HPAs scaled up, 0 restarts)"),
+            ("fig", "07-05-locust-results.png", "Locust results of run E (250 users): 43,461 requests, 0 failures, p95 84 ms", 8.8),
             ("h2", "3.9 Stage 8 — Cleanup"),
             ("p", "Cleanup runs only when the `RUN_CLEANUP` parameter is ON. It first waits `CLEANUP_DELAY_MINUTES` so the app "
                   "and dashboards can be checked, then removes Prometheus/Grafana, the app's Deployments, Services, HPA, PVC and PV, "
                   "the app containers and the local app images. The EC2 instance, GitHub repo and DockerHub images are kept."),
-            ("fig", "08-01-cleanup-parameter.png", "Build with RUN_CLEANUP enabled"),
-            ("fig", "08-02-cleanup-log.png", "Cleanup stage log after the delay"),
-            ("fig", "08-03-after-cleanup.png", "Nothing left after cleanup"),
+            ("p", "**Result (build #21):** all stages passed. The Cleanup stage printed its message, slept exactly 5 minutes (17:26:56 → 17:31:56 UTC) and then removed everything in 24 seconds."),
+            ("fig", "08-01-cleanup-parameter.png", "Build #21 parameters: RUN_CLEANUP on, CLEANUP_DELAY_MINUTES 5"),
+            ("fig", "08-01b-cleanup-build-stages.png", "Build #21: all stages green, 8. Cleanup took 5 min 24 s (delay + deletions)"),
+            ("fig", "08-02-cleanup-log.png", "Cleanup log: Helm releases, monitoring namespace, HPAs, Deployments, Services, PVC, PV and namespace deleted"),
+            ("fig", "08-03-after-cleanup.png", "Check after build #21: no app namespaces, PV, Helm releases or server images; the Minikube image check failed (problem P10)"),
+            ("p", "The check found one gap (P10): Minikube uses containerd, so the pipeline's `docker rmi` inside Minikube did nothing. I changed the step to `crictl rmi` and ran the corrected command once."),
+            ("fig", "08-04-minikube-images-removed.png", "After the corrected crictl command: 0 app images inside Minikube, none on the server, namespaces and PV gone"),
             ("fig", "00-04-full-pipeline.png", "Complete pipeline run #14 started by GitHub push: all stages green, Cleanup skipped (RUN_CLEANUP off)"),
         ]},
         # 4 ------------------------------------------------------------------

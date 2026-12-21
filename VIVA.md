@@ -93,4 +93,7 @@ Use a real multi-node cluster (more CPU for scaling), run Locust from a separate
 ## Cleanup
 
 **27. What does the Cleanup stage do?**
-It runs only when `RUN_CLEANUP` is on. It waits `CLEANUP_DELAY_MINUTES`, then removes Grafana/Prometheus, the app Deployments, Services, HPAs, PVC and PV, the app containers and the local app images. It does not delete the EC2, GitHub or DockerHub.
+It runs only when `RUN_CLEANUP` is on. It waits `CLEANUP_DELAY_MINUTES`, then removes Grafana/Prometheus, the app Deployments, Services, HPAs, PVC and PV, the app containers and the local app images. It does not delete the EC2, GitHub or DockerHub. In my final run (build #21) it waited 5 minutes and then removed everything in 24 seconds.
+
+**28. Did the cleanup work first time?**
+Almost. The check afterwards showed app images still cached inside Minikube, because this Minikube uses containerd, not Docker, so `docker rmi` inside it did nothing. I changed the step to `crictl rmi`, ran it once by hand, and 0 app images were left. The corrected step has not yet been re-run end-to-end in Jenkins.

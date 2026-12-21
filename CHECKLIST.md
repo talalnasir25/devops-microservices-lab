@@ -64,14 +64,14 @@ Legend: `[x]` tested + proof · `[~]` tested (log in PROGRESS.md), screenshot or
 - [x] 7c.4 Before vs after scaling compared (1 fixed replica vs HPA) — *report §8.1 (runs A–E)*
 
 ## 8. Cleanup [3]
-- [~] 8a Delay before cleanup (RUN_CLEANUP parameter) — *parameter + skip proven (00-04); delay run pending*
-- [ ] 8b Containers stopped/removed and local app images deleted
-- [ ] 8c K8s resources (Deployments, Services, HPA, PV/PVC) and Prometheus/Grafana removed
+- [x] 8a Delay before cleanup (RUN_CLEANUP parameter) — *08-01, 08-01b (5-minute delay, build #21)*
+- [x] 8b Containers stopped/removed and local app images deleted — *08-02, 08-03, 08-04 (Minikube images needed the P10 fix; corrected step not yet re-run end-to-end)*
+- [x] 8c K8s resources (Deployments, Services, HPA, PV/PVC) and Prometheus/Grafana removed — *08-02, 08-03*
 
 ## Report ("What to submit")
 - [x] R1 Application description and architecture
 - [x] R2 Cloud infrastructure and tools
-- [~] R3 Implementation steps with screenshots
+- [x] R3 Implementation steps with screenshots
 - [x] R4 Jenkinsfile and stage explanation
 - [x] R5 Dockerfiles
 - [x] R6 Kubernetes YAML (Deployment, Service, PV, PVC, HPA)
