@@ -5,7 +5,7 @@ metadata:
   namespace: microservices
   labels: { app: frontend }
 spec:
-  replicas: 2
+  # replicas managed by the frontend HPA (P6 fix)
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
@@ -35,7 +35,7 @@ spec:
           livenessProbe: { httpGet: { path: /health, port: 5000 }, initialDelaySeconds: 15, periodSeconds: 10 }
           resources:
             requests: { cpu: 50m, memory: 64Mi }
-            limits: { cpu: 300m, memory: 192Mi }
+            limits: { cpu: 500m, memory: 192Mi }   # P6 fix: was 300m (pods were throttled at 292m)
 ---
 apiVersion: v1
 kind: Service

@@ -14,6 +14,7 @@ USER_SERVICE_URL = os.getenv("USER_SERVICE_URL", "http://user-service:5001")
 PRODUCT_SERVICE_URL = os.getenv("PRODUCT_SERVICE_URL", "http://product-service:5002")
 
 app = Flask(__name__)
+SESSION = requests.Session()  # P6 fix: reuse connections to user/product services
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 metadata = MetaData()
 orders = Table(
@@ -42,7 +43,7 @@ def init_db(retries=30, delay=2):
 
 def fetch(url):
     """GET a JSON resource from another microservice; returns None on 404."""
-    resp = requests.get(url, timeout=5)
+    resp = SESSION.get(url, timeout=(1, 3))
     if resp.status_code == 404:
         return None
     resp.raise_for_status()

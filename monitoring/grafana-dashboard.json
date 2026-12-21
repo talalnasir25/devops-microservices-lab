@@ -51,7 +51,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "product-service replicas (HPA)",
+      "title": "Replicas per HPA",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -80,7 +80,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace=\"microservices\"}"
+          "expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace=\"microservices\"}",
+          "legendFormat": "{{horizontalpodautoscaler}}"
         }
       ]
     },
@@ -292,7 +293,7 @@
         {
           "refId": "B",
           "expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"microservices\"}",
-          "legendFormat": "HPA desired"
+          "legendFormat": "{{horizontalpodautoscaler}} desired"
         }
       ]
     },
@@ -427,12 +428,12 @@
         {
           "refId": "A",
           "expr": "kube_horizontalpodautoscaler_status_target_metric{namespace=\"microservices\",metric_target_type=\"utilization\"}",
-          "legendFormat": "current %"
+          "legendFormat": "{{horizontalpodautoscaler}} current %"
         },
         {
           "refId": "B",
           "expr": "kube_horizontalpodautoscaler_spec_target_metric{namespace=\"microservices\",metric_target_type=\"utilization\"}",
-          "legendFormat": "target %"
+          "legendFormat": "{{horizontalpodautoscaler}} target %"
         }
       ]
     },

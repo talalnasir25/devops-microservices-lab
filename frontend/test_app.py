@@ -28,6 +28,6 @@ def test_index_renders_data(monkeypatch):
 
 
 def test_add_user_redirects_with_message(monkeypatch):
-    monkeypatch.setattr(fe.requests, "post", lambda *a, **k: FakeResp(201, {"id": 1}))
+    monkeypatch.setattr(fe.SESSION, "post", lambda *a, **k: FakeResp(201, {"id": 1}))
     r = client.post("/users", data={"name": "Sara", "email": "s@x.com"})
     assert r.status_code == 302 and "Sara" in r.headers["Location"]
