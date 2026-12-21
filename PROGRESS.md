@@ -57,3 +57,6 @@ Workload: 75% `GET /api/products`, 25% `GET /`, wait 0.5–1.5 s per user. Raw d
 - HPA timeline, stress (D): 1% → 47% → 195%, replicas 1 → 4 within 31 s (14:54:13 → 14:54:44), max 5.
 - P5 (my mistake): the first fixed-stress run (C) overlapped Jenkins builds #5 and #6, started by my own git pushes, so I discarded it (it gave p95 390 ms) and re-ran it cleanly as C2. Rule since then: no pushes during experiments.
 - **Bottleneck found (P6):** at 250 users both frontend pods sit at their 300m CPU limit (292m) while product-service pods under HPA use ~105m each. Scaling only product-service did **not** help: the HPA run's p95 (330 ms) was worse than one fixed replica (250 ms), because the throttled frontend is the real limit and new pods compete for the same 2 vCPU. Fix planned for the improvement phase: autoscale or raise the frontend's limit, then re-measure.
+
+### 2026-12-21 — Access fix (P2 again)
+- Talal could not open Jenkins in Chrome (`ERR_CONNECTION_TIMED_OUT`). His public IP had changed again. Ran `scripts/update-my-ip.ps1`; owner rules moved to the new /32. Checked from his PC: TCP 8080 open, `GET /login` → HTTP 200. The GitHub webhook ranges were unchanged; no rule wider than one IP for owner ports.

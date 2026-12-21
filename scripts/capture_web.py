@@ -21,11 +21,13 @@ OUT = os.path.join(ROOT, "screenshots")
 
 
 def wait_for_login(page, marker, timeout=900):
-    """If the login marker is visible, wait (up to 15 min) for the person to sign in."""
+    """If the page is a login page, wait (up to 15 min) for the person to sign in themselves.
+    A login page is detected by its URL (/login, signin), not by text, because some home pages
+    show the same welcome text after login."""
     if not marker:
         return
     t0 = time.time()
-    while page.get_by_text(marker, exact=False).count() > 0 or "login" in page.url.lower() or "signin" in page.url.lower():
+    while any(k in page.url.lower() for k in ("/login", "signin", "sign_in", "/auth")):
         if time.time() - t0 > timeout:
             raise TimeoutError("login not completed")
         print("  waiting for you to sign in in the browser window...", flush=True)
@@ -40,24 +42,29 @@ def main(spec_file):
                                                    device_scale_factor=1)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         for s in shots:
-            print(f"-> {s['name']}: {s['url']}", flush=True)
-            page.goto(s["url"], wait_until="domcontentloaded", timeout=60000)
-            wait_for_login(page, s.get("login_marker"))
-            if page.url.rstrip("/") != s["url"].rstrip("/") and s.get("revisit", True):
+            try:
+                print(f"-> {s['name']}: {s['url']}", flush=True)
+                page.set_viewport_size({"width": s.get("width", 1440), "height": s.get("height", 900)})
                 page.goto(s["url"], wait_until="domcontentloaded", timeout=60000)
-            if s.get("wait_for"):
-                page.get_by_text(s["wait_for"], exact=False).first.wait_for(timeout=60000)
-            for css in s.get("click", []):
-                page.locator(css).first.click()
-                page.wait_for_timeout(1000)
-            if s.get("scroll_to"):
-                page.get_by_text(s["scroll_to"], exact=False).first.scroll_into_view_if_needed()
-            if s.get("zoom"):
-                page.evaluate(f"document.body.style.zoom='{s['zoom']}'")
-            page.wait_for_timeout(int(s.get("delay", 3) * 1000))
-            path = os.path.join(OUT, s["name"] + ".png")
-            page.screenshot(path=path, full_page=s.get("full_page", False))
-            print(f"   saved {path}", flush=True)
+                wait_for_login(page, s.get("login_marker"))
+                if page.url.rstrip("/") != s["url"].rstrip("/") and s.get("revisit", True):
+                    page.goto(s["url"], wait_until="domcontentloaded", timeout=60000)
+                if s.get("wait_for"):
+                    page.get_by_text(s["wait_for"], exact=False).first.wait_for(timeout=60000)
+                for css in s.get("click", []):
+                    page.locator(css).first.click()
+                    page.wait_for_timeout(1000)
+                if s.get("scroll_to"):
+                    el = page.get_by_text(s["scroll_to"], exact=False).nth(s.get("nth", 0))
+                    el.evaluate("e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -80); }")
+                if s.get("zoom"):
+                    page.evaluate(f"document.body.style.zoom='{s['zoom']}'")
+                page.wait_for_timeout(int(s.get("delay", 3) * 1000))
+                path = os.path.join(OUT, s["name"] + ".png")
+                page.screenshot(path=path, full_page=s.get("full_page", False))
+                print(f"   saved {path}", flush=True)
+            except Exception as exc:  # keep going; failed shots are retried later
+                print(f"   FAILED {s['name']}: {exc}", flush=True)
         ctx.close()
 
 
