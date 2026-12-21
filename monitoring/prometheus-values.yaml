@@ -1,0 +1,24 @@
+# Helm values for prometheus-community/prometheus (small footprint for a 2 vCPU / 8 GB server)
+alertmanager: { enabled: false }
+prometheus-pushgateway: { enabled: false }
+prometheus-node-exporter:
+  resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { cpu: 100m, memory: 64Mi } }
+kube-state-metrics:
+  resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { cpu: 100m, memory: 128Mi } }
+configmapReload:
+  prometheus: { enabled: false }
+server:
+  global:
+    scrape_interval: 15s
+    evaluation_interval: 15s
+  retention: 2d
+  persistentVolume: { enabled: false }     # monitoring data is temporary in this lab
+  service:
+    type: NodePort
+    nodePort: 30900
+    servicePort: 9090
+  resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: 500m, memory: 768Mi } }
+# The chart's default scrape jobs already include:
+#  - kubernetes-nodes-cadvisor  -> container CPU / memory per pod
+#  - kubernetes-service-endpoints (kube-state-metrics) -> replicas, restarts, pod readiness, HPA
+#  - kubernetes-pods -> every pod annotated prometheus.io/scrape=true (our Flask /metrics)

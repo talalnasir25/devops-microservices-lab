@@ -1,0 +1,60 @@
+# Temporary copy of the whole app used ONLY for Selenium functional tests in Jenkins
+# (runs before the Kubernetes deployment, then is removed with `down -v`).
+x-hc: &hc
+  interval: 3s
+  timeout: 3s
+  retries: 40
+x-db-env: &dbenv
+  DATABASE_URL: postgresql://appuser:${POSTGRES_PASSWORD}@postgres:5432/appdb
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    labels: [app=devops-labfinal]
+    healthcheck: { <<: *hc, test: ["CMD-SHELL", "pg_isready -U appuser -d appdb"] }
+  user-service:
+    image: ${DOCKERHUB_USER}/user-service:${IMAGE_TAG}
+    environment: *dbenv
+    depends_on: { postgres: { condition: service_healthy } }
+    healthcheck: { <<: *hc, test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5001/health')"] }
+  product-service:
+    image: ${DOCKERHUB_USER}/product-service:${IMAGE_TAG}
+    environment: *dbenv
+    depends_on: { postgres: { condition: service_healthy } }
+    healthcheck: { <<: *hc, test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5002/health')"] }
+  order-service:
+    image: ${DOCKERHUB_USER}/order-service:${IMAGE_TAG}
+    environment: *dbenv
+    depends_on: { postgres: { condition: service_healthy } }
+    healthcheck: { <<: *hc, test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5003/health')"] }
+  frontend:
+    image: ${DOCKERHUB_USER}/frontend:${IMAGE_TAG}
+    environment:
+      APP_VERSION: ${APP_VERSION:-v1}
+    depends_on:
+      user-service: { condition: service_healthy }
+      product-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+    healthcheck: { <<: *hc, test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"] }
+  selenium:
+    image: selenium/standalone-chrome:4.35.0
+    shm_size: 1gb
+    environment:
+      SE_NODE_MAX_SESSIONS: "1"
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-sf", "http://localhost:4444/status"] }
+  selenium-tests:
+    profiles: [test]
+    build: ./tests/selenium
+    user: "${HOST_UID_GID:-1000:1000}"
+    environment:
+      BASE_URL: http://frontend:5000
+      SELENIUM_URL: http://selenium:4444/wd/hub
+      SCREENSHOT_DIR: /reports/screenshots
+      HOME: /tmp
+    volumes: ["./reports:/reports"]
+    depends_on:
+      frontend: { condition: service_healthy }
+      selenium: { condition: service_healthy }

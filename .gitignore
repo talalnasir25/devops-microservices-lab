@@ -1,0 +1,20 @@
+# Secrets / keys never go to Git
+*.pem
+*.key
+.env
+*secret*
+!k8s/**
+# Local / generated
+__pycache__/
+.pytest_cache/
+.venv/
+.pip-cache/
+*.db
+reports/
+results/
+# Submission files and lab handout stay local
+*.docx
+*.pdf
+screenshots/
+NEEDS_ME.md
+infra/aws-resources.json
