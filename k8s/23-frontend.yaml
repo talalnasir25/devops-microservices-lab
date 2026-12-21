@@ -19,6 +19,7 @@ spec:
         prometheus.io/port: "5000"
         prometheus.io/path: /metrics
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: frontend
           image: DOCKERHUB_USER/frontend:IMAGE_TAG
@@ -28,6 +29,8 @@ spec:
             - { name: USER_SERVICE_URL, value: "http://user-service:5001" }
             - { name: PRODUCT_SERVICE_URL, value: "http://product-service:5002" }
             - { name: ORDER_SERVICE_URL, value: "http://order-service:5003" }
+          lifecycle:   # P4 fix: let the Service stop sending traffic before the pod shuts down
+            preStop: { exec: { command: ["sleep", "5"] } }
           readinessProbe: { httpGet: { path: /health, port: 5000 }, initialDelaySeconds: 3, periodSeconds: 3 }
           livenessProbe: { httpGet: { path: /health, port: 5000 }, initialDelaySeconds: 15, periodSeconds: 10 }
           resources:

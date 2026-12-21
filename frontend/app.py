@@ -13,13 +13,14 @@ PRODUCT_SERVICE_URL = os.getenv("PRODUCT_SERVICE_URL", "http://product-service:5
 ORDER_SERVICE_URL = os.getenv("ORDER_SERVICE_URL", "http://order-service:5003")
 
 app = Flask(__name__)
+TIMEOUT = (1, 3)  # P4 fix: (connect, read) seconds - fail fast if a pod is going away
 REQUESTS = Counter("http_requests_total", "Total HTTP requests", ["service", "method", "endpoint", "status"])
 LATENCY = Histogram("http_request_duration_seconds", "HTTP request latency in seconds", ["service", "endpoint"])
 
 
 def api_get(url):
     try:
-        resp = requests.get(url, timeout=5)
+        resp = requests.get(url, timeout=TIMEOUT)
         resp.raise_for_status()
         return resp.json()
     except requests.RequestException:
@@ -28,7 +29,7 @@ def api_get(url):
 
 def api_post(url, payload):
     try:
-        resp = requests.post(url, json=payload, timeout=5)
+        resp = requests.post(url, json=payload, timeout=TIMEOUT)
         body = resp.json()
     except (requests.RequestException, ValueError) as exc:
         return False, f"Service error: {exc}"

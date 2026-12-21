@@ -19,6 +19,7 @@ spec:
         prometheus.io/port: "5002"
         prometheus.io/path: /metrics
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: product-service
           image: DOCKERHUB_USER/product-service:IMAGE_TAG
@@ -27,6 +28,8 @@ spec:
             - name: DB_PASSWORD
               valueFrom: { secretKeyRef: { name: postgres-secret, key: POSTGRES_PASSWORD } }
             - { name: DATABASE_URL, value: "postgresql://appuser:$(DB_PASSWORD)@postgres:5432/appdb" }
+          lifecycle:   # P4 fix: let the Service stop sending traffic before the pod shuts down
+            preStop: { exec: { command: ["sleep", "5"] } }
           readinessProbe: { httpGet: { path: /health, port: 5002 }, initialDelaySeconds: 3, periodSeconds: 3 }
           livenessProbe: { httpGet: { path: /health, port: 5002 }, initialDelaySeconds: 15, periodSeconds: 10 }
           resources:

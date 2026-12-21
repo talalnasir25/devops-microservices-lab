@@ -6,7 +6,7 @@ metadata:
   namespace: microservices
 spec:
   scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: product-service }
-  minReplicas: 1
+  minReplicas: 2     # P4 fix: never a single product-service pod
   maxReplicas: 5
   metrics:
     - type: Resource
